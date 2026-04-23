@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.pt
+tenis_topu_model_ncnn_model/
