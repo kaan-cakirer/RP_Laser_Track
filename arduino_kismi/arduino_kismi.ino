@@ -1,27 +1,41 @@
 #include <Servo.h>
 
-Servo servoX;
-Servo servoY;
+Servo servoX;   // Pan  (yatay)
+Servo servoY;   // Tilt (dikey)
+
+const int LASER_PIN = 10;   // LED veya lazer röle pini
 
 String gelenVeri = "";
 
 void setup() {
-  Serial.begin(9600);
-  servoX.attach(8);   // X ekseni servo pin
-  servoY.attach(9);   // Y ekseni servo pin
-  servoX.write(90);   // Başlangıç nötr
+  Serial.begin(115200);
+  pinMode(LASER_PIN, OUTPUT);
+  digitalWrite(LASER_PIN, LOW);
+
+  servoX.attach(8);
+  servoY.attach(9);
+  servoX.write(90);
   servoY.write(90);
 }
 
 void loop() {
-
   if (Serial.available()) {
+    gelenVeri = Serial.readStringUntil('\n');
+    gelenVeri.trim();
 
-    gelenVeri = Serial.readStringUntil('\n');  // "90,45" gibi gelir
+    // Lazer komutları
+    if (gelenVeri == "LASER_ON") {
+      digitalWrite(LASER_PIN, HIGH);
+      return;
+    }
+    if (gelenVeri == "LASER_OFF") {
+      digitalWrite(LASER_PIN, LOW);
+      return;
+    }
 
-    int commaIndex = gelenVeri.indexOf(',');   // virgülün yerini bul
-
-    if (commaIndex != -1) {                   // virgül varsa parse et
+    // Servo acisi: "90,75" formatı
+    int commaIndex = gelenVeri.indexOf(',');
+    if (commaIndex != -1) {
       int aciX = gelenVeri.substring(0, commaIndex).toInt();
       int aciY = gelenVeri.substring(commaIndex + 1).toInt();
 
