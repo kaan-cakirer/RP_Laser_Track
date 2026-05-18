@@ -24,7 +24,7 @@ def detect_objects(frame):
     input_size = 640
     frame_resized = cv2.resize(frame, (input_size, input_size))
 
-    results = model(frame_resized, conf=0.3, verbose=False)
+    results = model(frame_resized, conf=0.5, verbose=False)
 
     for result in results:
         if len(result.boxes) > 0:

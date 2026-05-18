@@ -88,6 +88,10 @@ def draw_hud(frame, locked, pan, tilt, is_enemy=False, tx=None, ty=None):
     cv2.putText(frame, durum,          (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
     cv2.putText(frame, f"Pan:{pan}",   (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200,200,200), 1)
     cv2.putText(frame, f"Tilt:{tilt}", (10, 75), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200,200,200), 1)
+    fps = int(1 / (time.time() - getattr(draw_hud, '_prev_t', time.time()) + 1e-6))
+    draw_hud._prev_t = time.time()
+    cv2.putText(frame, f"FPS: {fps}", (7, 110),
+                cv2.FONT_HERSHEY_SIMPLEX, 2, (100, 255, 0), 3, cv2.LINE_AA)
 
 # ── Ana döngü ──────────────────────────────────────────────────────────────────
 while True:
