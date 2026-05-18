@@ -5,7 +5,7 @@ import serial
 from flask import Flask, Response
 
 from src.camera import get_frame, release_camera
-from src.detection import detect_tennis_ball
+from src.detection import detect_objects          # ← güncellendi
 from src.decide import decide, reset
 from src.output import execute
 
@@ -55,9 +55,9 @@ except Exception as e:
     arduino = None
 
 # ── Parametreler ───────────────────────────────────────────────────────────────
-DETECTION_CONFIRM = 2     # Kaç frame üst üste tespit → harekete geç
-LOSS_LIMIT        = 15    # Kaç frame kayıp → nötre dön
-ANGLE_THRESHOLD   = 2     # Derece — bu altındaki değişiklik gönderilmez
+DETECTION_CONFIRM = 2
+LOSS_LIMIT        = 15
+ANGLE_THRESHOLD   = 2
 
 # ── Sayaçlar & Durum ───────────────────────────────────────────────────────────
 detection_counter = 0
@@ -71,17 +71,20 @@ flask_thread.start()
 print("🌐 Yayın başladı → http://192.168.1.34:5000")
 
 # ── HUD çizimi ─────────────────────────────────────────────────────────────────
-def draw_hud(frame, locked, pan, tilt, tx=None, ty=None):
+def draw_hud(frame, locked, pan, tilt, is_enemy=False, tx=None, ty=None):
     h, w = frame.shape[:2]
-    color = (0, 255, 0) if locked else (0, 165, 255)
-    # Merkez çarpı
+    color = (0, 0, 255) if (locked and is_enemy) else (0, 255, 0) if locked else (0, 165, 255)
     cv2.line(frame, (w//2-20, h//2), (w//2+20, h//2), (255,255,255), 1)
     cv2.line(frame, (w//2, h//2-20), (w//2, h//2+20), (255,255,255), 1)
-    # Hedef bağlantısı
     if tx is not None:
         cv2.line(frame, (w//2, h//2), (tx, ty), color, 1)
         cv2.circle(frame, (tx, ty), 8, color, 2)
-    durum = "KILITLI" if locked else "TAKIP EDIYOR"
+    if locked and is_enemy:
+        durum = "DUSMAN - LAZER AKTIF"
+    elif locked:
+        durum = "DOST - LAZER PASIF"
+    else:
+        durum = "TAKIP EDIYOR"
     cv2.putText(frame, durum,          (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
     cv2.putText(frame, f"Pan:{pan}",   (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200,200,200), 1)
     cv2.putText(frame, f"Tilt:{tilt}", (10, 75), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200,200,200), 1)
@@ -93,36 +96,44 @@ while True:
         break
 
     frame_h, frame_w = frame.shape[:2]
-    center_x, center_y = detect_tennis_ball(frame)
+    center_x, center_y, class_id = detect_objects(frame)   # ← güncellendi
 
     if center_x is not None:
         detection_counter += 1
         loss_counter       = 0
 
         if detection_counter >= DETECTION_CONFIRM:
-            pan, tilt, locked = decide(center_x, center_y, frame_w, frame_h)
+            pan, tilt, locked, is_enemy = decide(                # ← güncellendi
+                center_x, center_y, frame_w, frame_h, class_id
+            )
 
-            # Lazer / LED kontrolü
-            if locked and not laser_active:
+            # Lazer kontrolü — sadece düşmansa tetikle
+            if locked and is_enemy and not laser_active:
                 if arduino:
                     arduino.write(b"LASER_ON\n")
                 laser_active = True
-                print("🔴 LAZER AÇILDI")
+                print("🔴 DUSMAN ALGILANDI — LAZER AÇILDI")
+            elif locked and not is_enemy and laser_active:
+                if arduino:
+                    arduino.write(b"LASER_OFF\n")
+                laser_active = False
+                print("🟢 DOST ALGILANDI — Lazer kapatıldı")
             elif not locked and laser_active:
                 if arduino:
                     arduino.write(b"LASER_OFF\n")
                 laser_active = False
                 print("⭕ Lazer kapatıldı — hizalanıyor")
 
-            # Servo komutunu gönder
+            # Servo komutu
             if (abs(pan  - last_sent[0]) >= ANGLE_THRESHOLD or
                 abs(tilt - last_sent[1]) >= ANGLE_THRESHOLD):
                 if arduino:
                     execute(pan, tilt, arduino)
                 last_sent = (pan, tilt)
-                print(f"🎯 Pan:{pan}°  Tilt:{tilt}°  {'🔴KİLİTLİ' if locked else '↻'}")
+                tag = "DUSMAN" if is_enemy else "DOST"
+                print(f"🎯 Pan:{pan}°  Tilt:{tilt}°  [{tag}]  {'🔴KİLİTLİ' if locked else '↻'}")
 
-            draw_hud(frame, locked, pan, tilt, center_x, center_y)
+            draw_hud(frame, locked, pan, tilt, is_enemy, center_x, center_y)
 
     else:
         loss_counter      += 1
@@ -132,11 +143,10 @@ while True:
             if arduino:
                 arduino.write(b"LASER_OFF\n")
             laser_active = False
-            print("⭕ Hedef kayboldu")
+            print("⭕ Hedef kayboldu — Lazer kapatıldı")
 
         if loss_counter >= LOSS_LIMIT:
-            print("🔍 Hedef yok — yerinde bekliyor")
-            # reset() ve 90,90 gönderme — kaldır, hiçbir şey yapma
+            print("🔍 Hedef yok — bekliyor")
             pass
 
         draw_hud(frame, False, *last_sent)
