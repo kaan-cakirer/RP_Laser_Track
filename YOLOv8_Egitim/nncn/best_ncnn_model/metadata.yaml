@@ -1,7 +1,7 @@
 description: Ultralytics best model trained on /content/Combined_Dataset/data.yaml
 author: Ultralytics
-date: '2026-05-17T15:09:15.442299'
-version: 8.4.51
+date: '2026-05-27T16:05:40.676843'
+version: 8.4.56
 license: AGPL-3.0 License (https://ultralytics.com/license)
 docs: https://docs.ultralytics.com
 stride: 32
@@ -12,7 +12,7 @@ imgsz:
 - 640
 names:
   0: tennis_ball
-  1: rubik
+  1: cola_can
 args:
   batch: 1
   half: false

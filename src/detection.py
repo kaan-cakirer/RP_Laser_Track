@@ -2,19 +2,19 @@ from ultralytics import YOLO
 import cv2
 
 # Yeni birleşik model
-model = YOLO("model/best_ncnn_model", task='detect')
+model = YOLO("YOLOv8_Egitim/nncn/best_ncnn_model", task='detect')
 
 # Sınıf tanımları
 CLASS_INFO = {
     0: {"name": "Tenis Topu", "tag": "DUSMAN", "color": (0, 0, 255)},   # Kırmızı
-    1: {"name": "Rubik Kup",  "tag": "DOST",   "color": (0, 255, 0)},   # Yeşil
+    1: {"name": "Kutu Kola",  "tag": "DOST",   "color": (0, 255, 0)},   # Yeşil
 }
 
 def detect_objects(frame):
     """
     Döndürür:
         center_x, center_y : En yüksek güvenlikli tespitin merkezi
-        class_id           : 0=tenis(düşman), 1=rubik(dost), None=yok
+        class_id           : 0=tenis(düşman), 1=KutuKola(dost), None=yok
     """
     center_x = None
     center_y = None
