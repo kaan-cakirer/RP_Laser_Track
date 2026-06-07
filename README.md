@@ -1,109 +1,148 @@
-# 🎯 Görüntü İşleme Tabanlı Hassas Lazer Kontrolü ve Hedef Algılama Sistemi
+# LaseTrackCM5
 
-Raspberry Pi CM5 üzerinde çalışan, NCNN formatında YOLOv8 modeli kullanan gerçek zamanlı nesne takip ve servo kontrol sistemi.
+Raspberry Pi CM5 üzerinde çalışan, YOLOv8 tabanlı gerçek zamanlı nesne takip ve lazer hedefleme sistemi. Hedef sınıfına göre lazer aktif/pasif kararı verir; P-kontrol algoritmasıyla pan-tilt servo mekanizmasını yönlendirir.
 
-## 📁 Proje Yapısı
+> ⚠️ **Proje tamamlanma aşamasındadır.** Bazı modüller hâlâ geliştirme sürecindedir.
+
+---
+
+## Donanım
+
+| Bileşen | Detay |
+|---|---|
+| Ana bilgisayar | Raspberry Pi CM5 – 4 GB RAM, 32 GB eMMC |
+| Kamera | Raspberry Pi Camera Module 1.3 (CSI) |
+| Mikrodenetleyici | Arduino Uno |
+| Servo (Pan) | Pin 8 – 45°–135° arası |
+| Servo (Tilt) | Pin 9 – 60°–120° arası |
+| Lazer | Pin 10 (dijital çıkış) |
+| Seri bağlantı | `/dev/ttyUSB0` – 115200 baud |
+
+---
+
+## Sınıf Haritası
+
+| Class ID | Nesne | Karar |
+|---|---|---|
+| 0 | Tenis Topu | **DÜŞMAN** → Lazer AÇIK 🔴 |
+| 1 | Kutu Kola *(henüz kesinleşmedi)* | **DOST** → Lazer KAPALI 🟢 |
+
+---
+
+## Proje Yapısı
 
 ```
-goruntu_deneme/
-├── main.py                          # Ana döngü
-├── requirements.txt                 # Bağımlılıklar
-├── tenis_topu_model.pt              # YOLOv8 orijinal model
-├── tenis_topu_model_ncnn_model/     # NCNN'e dönüştürülmüş model (RP'de kullanılan)
-│   ├── model.ncnn.bin
-│   ├── model.ncnn.param
-│   ├── model_ncnn.py
-│   └── metadata.yaml
+LaseTrackCM5/
+├── main.py                  # Ana döngü, Flask yayını, Arduino iletişimi
 ├── src/
-│   ├── camera.py                    # Kamera başlatma ve frame alma
-│   ├── detection.py                 # YOLO ile nesne tespiti
-│   ├── decision.py                  # Servo açı hesaplama
-│   └── output.py                    # Arduino'ya seri iletişim
-└── arduino_kismi/
-    └── arduino_kismi.ino            # Servo kontrol kodu
+│   ├── camera.py            # picamera2 ile kare okuma
+│   ├── detection.py         # YOLOv8 NCNN inference, sınıf kararı
+│   └── output.py            # Arduino'ya seri veri gönderme
+├── arduino_kismi.ino        # P-kontrol + servo + lazer (Arduino tarafı)
+└── YOLOv8_Egitim/
+    └── nncn/
+        └── best_ncnn_model/ # .param + .bin model dosyaları
 ```
 
-## ⚙️ Sistem Mimarisi
+> `decide.py` şu an kullanılmamaktadır.
 
-```
-Kamera → detection.py (YOLO NCNN) → decision.py (açı hesabı) → output.py → Arduino → Servo
-```
+---
 
-**Pipeline:**
-1. Kameradan frame alınır
-2. Frame 320x320'ye küçültülüp NCNN modeline verilir
-3. Tespit varsa merkez koordinatı hesaplanır
-4. `decide()` ile piksel konumu servo açısına dönüştürülür
-5. Arduino'ya `"x_aci,y_aci\n"` formatında seri port üzerinden gönderilir
-6. 3 üst üste tespit sonrası servo hareket eder, 3 kayıp sonrası nötre döner
+## Kurulum
 
-## 🔧 Kurulum
-
-### Gereksinimler
-
-- Raspberry Pi CM5 (4GB RAM)
-- Raspberry Pi Kamera Modülü 1.3
-- Arduino (servo kontrolü için)
-
-### Bağımlılıkları Kur
+### Raspberry Pi (CM5)
 
 ```bash
-cd goruntu_deneme
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+pip install ultralytics picamera2 opencv-python pyserial flask
 ```
 
-### Arduino Bağlantısı
+NCNN modelini aşağıdaki dizine yerleştir:
 
-`main.py` içinde seri port adresini kendi cihazına göre güncelle:
-
-```python
-# Linux/RP için genellikle:
-arduino = serial.Serial('/dev/ttyUSB0', 9600, timeout=1)
-# veya:
-arduino = serial.Serial('/dev/ttyACM0', 9600, timeout=1)
+```
+YOLOv8_Egitim/nncn/best_ncnn_model/
 ```
 
-### Kamera Ayarı
+### Arduino
 
-`camera.py` içinde `VideoCapture` indeksini kontrol et:
+`arduino_kismi.ino` dosyasını Arduino IDE ile Uno'ya yükle.  
+Gerekli kütüphane: `Servo.h` (IDE ile birlikte gelir).
 
-```python
-cap = cv2.VideoCapture(0)  # RP Kamera Modülü için 0 dene
-```
+---
 
-## 🚀 Çalıştırma
+## Çalıştırma
 
 ```bash
-source .venv/bin/activate
 python main.py
 ```
 
-Çıkmak için kamera penceresinde `q` tuşuna bas.
-
-## 📐 Servo Açı Aralıkları
-
-| Eksen | Min | Max | Merkez (ölü bölge) |
-|-------|-----|-----|---------------------|
-| X     | 45° | 135°| ±frame_width/20     |
-| Y     | 60° | 120°| ±frame_height/20    |
-
-Hedef ölü bölgedeyse servo hareket etmez, gereksiz titreşim önlenir.
-
-## 📦 requirements.txt
+Sistem ayağa kalktıktan sonra canlı görüntüye tarayıcıdan erişilebilir:
 
 ```
-ultralytics
-opencv-python
-pyserial
+http://<raspberry_pi_ip>:5000
 ```
 
-> ⚠️ `serial` değil, `pyserial` kurulmalıdır.
+---
 
-## 🔍 Notlar
+## Sistem Akışı
 
-- Model NCNN formatında çalışır, `.pt` dosyası yedek olarak tutulur
-- Tespit güven eşiği: `conf=0.45`
-- Açı değişim eşiği: `5°` (küçük değişiklikler Arduino'ya gönderilmez)
-- Arduino bağlı değilse sistem kamera görüntüsünü göstermeye devam eder
+```
+Kamera → detection.py (YOLOv8 NCNN)
+              ↓
+         class_id + merkez koordinat
+              ↓
+         main.py → P-kontrol kararı
+              ↓
+    ┌─────────┴──────────┐
+    │                    │
+output.py            Arduino
+(serial koordinat)   (servo hareket + lazer)
+```
+
+---
+
+## P-Kontrol Parametreleri (Arduino)
+
+| Parametre | Değer | Açıklama |
+|---|---|---|
+| `Kp_x`, `Kp_y` | `0.04` | Orantısal kazanç (deneysel) |
+| `DEAD_ZONE_PX` | `20 px` | Bu aralıkta hata sıfırlanır |
+| `LOCK_THRESHOLD_PX` | `25 px` | Kilitlenme mesafesi |
+
+Kontrol hesabı Arduino tarafında yapılır. Pi sadece ham piksel koordinatını (`target_x,target_y`) seri port üzerinden gönderir.
+
+---
+
+## Seri Protokol (Pi → Arduino)
+
+| Mesaj | Açıklama |
+|---|---|
+| `"320,240\n"` | Hedef piksel koordinatı |
+| `"LASER_ON\n"` | Lazeri aç |
+| `"LASER_OFF\n"` | Lazeri kapat |
+
+---
+
+## Ana Döngü Parametreleri (main.py)
+
+| Parametre | Değer | Açıklama |
+|---|---|---|
+| `DETECTION_CONFIRM` | `2` | Kaç frame sonra kilitlenme onaylanır |
+| `LOSS_LIMIT` | `15` | Hedef kaç frame görünmezse kayıp sayılır |
+| `ANGLE_THRESHOLD` | `2°` | Gereksiz servo titremesini önler |
+
+---
+
+## Lazer Mantığı
+
+- Hedef **kilitlendi** (`locked=True`) **ve** sınıf `DÜŞMAN` → `LASER_ON`
+- Hedef **dost** veya **kilitli değil** → `LASER_OFF`
+- Hedef **kaybedildi** → `LASER_OFF`, servolar son pozisyonda bekler
+
+---
+
+## Bilinen Sorunlar / Geliştirme Notları
+
+- [ ] Dost sınıfı (Class 1) henüz kesinleşmemiş — Kutu Kola adayı
+- [ ] Model yolu `detection.py` içinde hardcoded, yapılandırılabilir hale getirilebilir
+- [ ] IP adresi `main.py` içinde sabit (`192.168.1.34`), otomatik algılanabilir
+- [ ] `decide.py` modülü henüz entegre edilmemiş
