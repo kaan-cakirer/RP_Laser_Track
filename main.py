@@ -6,7 +6,6 @@ from flask import Flask, Response
 
 from src.camera import get_frame, release_camera
 from src.detection import detect_objects          # ← güncellendi
-from src.decide import decide, reset
 from src.output import execute
 
 # ── Flask ──────────────────────────────────────────────────────────────────────
@@ -62,7 +61,7 @@ ANGLE_THRESHOLD   = 2
 # ── Sayaçlar & Durum ───────────────────────────────────────────────────────────
 detection_counter = 0
 loss_counter      = 0
-last_sent         = (90, 90)
+last_sent         = (320, 240)
 laser_active      = False
 
 # ── Flask thread ───────────────────────────────────────────────────────────────
@@ -107,9 +106,9 @@ while True:
         loss_counter       = 0
 
         if detection_counter >= DETECTION_CONFIRM:
-            pan, tilt, locked, is_enemy = decide(                # ← güncellendi
-                center_x, center_y, frame_w, frame_h, class_id
-            )
+            locked   = (abs(center_x - frame_w/2) < 25 and abs(center_y - frame_h/2) < 25)
+            is_enemy = (class_id == 0)
+            pan, tilt = center_x, center_y  # HUD için
 
             # Lazer kontrolü — sadece düşmansa tetikle
             if locked and is_enemy and not laser_active:
@@ -129,11 +128,11 @@ while True:
                 print("⭕ Lazer kapatıldı — hizalanıyor")
 
             # Servo komutu
-            if (abs(pan  - last_sent[0]) >= ANGLE_THRESHOLD or
-                abs(tilt - last_sent[1]) >= ANGLE_THRESHOLD):
+            if (abs(center_x - last_sent[0]) >= 5 or
+                abs(center_y - last_sent[1]) >= 5):
                 if arduino:
-                    execute(pan, tilt, arduino)
-                last_sent = (pan, tilt)
+                    execute(center_x, center_y, arduino)
+                last_sent = (center_x, center_y)
                 tag = "DUSMAN" if is_enemy else "DOST"
                 print(f"🎯 Pan:{pan}°  Tilt:{tilt}°  [{tag}]  {'🔴KİLİTLİ' if locked else '↻'}")
 

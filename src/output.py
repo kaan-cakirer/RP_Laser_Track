@@ -23,7 +23,7 @@ def execute(action_x, action_y, arduino):
         arduino.write(message.encode('utf-8'))
         
         # Debug: Nereye ne gönderdiğimizi terminalde görelim
-        print(f"📡 Gönderilen Açı X: {angle_to_send_x} Gönderilen Açı Y: {angle_to_send_y}")
+        print(f"📡 Gönderilen Koordinat X: {angle_to_send_x} Y: {angle_to_send_y}")
 
     except Exception as e:
         print(f"❌ Veri gönderilirken hata oluştu: {e}")

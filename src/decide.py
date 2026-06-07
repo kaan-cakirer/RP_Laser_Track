@@ -1,5 +1,5 @@
 """
-decide.py  —  Hata tabanlı P servo kontrolcüsü
+decide.py  —  Hata tabanlı P servo kontrolcüsü ARTIK KULLANILMIYOR
 """
 
 # ── Kontrol Parametreleri ─────────────────────────────────────────────────────
