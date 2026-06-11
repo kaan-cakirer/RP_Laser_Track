@@ -14,8 +14,8 @@ def get_frame():
     if frame is None:
         return None
 
-    # XBGR8888 → BGR (OpenCV formatı)
     frame = cv2.cvtColor(frame, cv2.COLOR_RGBA2BGR)
+    frame = cv2.flip(frame, -1)  # ← X eksenine göre yansıma (dikey flip)
     return frame
 
 def release_camera():

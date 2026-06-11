@@ -49,6 +49,7 @@ try:
     arduino = serial.Serial('/dev/ttyUSB0', 115200, timeout=1)
     time.sleep(2)
     print("✅ Arduino bağlantısı başarılı!")
+    arduino.write(b"LASER_OFF\n")
 except Exception as e:
     print(f"⚠️  Arduino bağlanamadı: {e}")
     arduino = None

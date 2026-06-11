@@ -5,7 +5,6 @@ Servo servoY;  // Tilt (dikey)
 
 const int LASER_PIN = 10;
 
-// ── P Kontrol Parametreleri ───────────────────────────────────────────────────
 const float Kp_x = 0.04;
 const float Kp_y = 0.04;
 
@@ -13,18 +12,16 @@ const int DEAD_ZONE_PX      = 20;
 const int LOCK_THRESHOLD_PX = 25;
 
 const int PAN_MIN  = 45,  PAN_MAX  = 135;
-const int TILT_MIN = 60,  TILT_MAX = 120;
+const int TILT_MIN = 60,  TILT_MAX = 180;  // ← güncellendi
 
 const int FRAME_W = 640;
 const int FRAME_H = 480;
 
-// ── Durum ─────────────────────────────────────────────────────────────────────
 float currentPan  = 90.0;
 float currentTilt = 90.0;
 
 String gelenVeri = "";
 
-// ── Yardımcı ──────────────────────────────────────────────────────────────────
 float clamp(float val, float lo, float hi) {
   return max(lo, min(hi, val));
 }
@@ -32,12 +29,16 @@ float clamp(float val, float lo, float hi) {
 void setup() {
   Serial.begin(115200);
   pinMode(LASER_PIN, OUTPUT);
-  digitalWrite(LASER_PIN, LOW);
+  digitalWrite(LASER_PIN, LOW);  // Başlangıçta kapalı
 
   servoX.attach(8);
   servoY.attach(9);
   servoX.write(90);
   servoY.write(90);
+  
+  // Arduino hazır sinyali
+  delay(100);
+  Serial.println("READY");
 }
 
 void loop() {
@@ -46,7 +47,6 @@ void loop() {
   gelenVeri = Serial.readStringUntil('\n');
   gelenVeri.trim();
 
-  // Lazer komutları
   if (gelenVeri == "LASER_ON") {
     digitalWrite(LASER_PIN, HIGH);
     return;
@@ -55,15 +55,21 @@ void loop() {
     digitalWrite(LASER_PIN, LOW);
     return;
   }
+  if (gelenVeri == "RESET") {
+    digitalWrite(LASER_PIN, LOW);
+    currentPan  = 90.0;
+    currentTilt = 90.0;
+    servoX.write(90);
+    servoY.write(90);
+    return;
+  }
 
-  // Pi'den gelen format: "target_x,target_y"  örn: "320,240"
   int commaIndex = gelenVeri.indexOf(',');
   if (commaIndex == -1) return;
 
   int target_x = gelenVeri.substring(0, commaIndex).toInt();
   int target_y = gelenVeri.substring(commaIndex + 1).toInt();
 
-  // ── P Kontrol ──────────────────────────────────────────────────────────────
   float cx = FRAME_W / 2.0;
   float cy = FRAME_H / 2.0;
 
