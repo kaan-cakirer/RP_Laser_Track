@@ -8,6 +8,9 @@ const int LASER_PIN = 10;
 const float Kp_x = 0.04;
 const float Kp_y = 0.04;
 
+const int OFFSET_X = 50;   // bunu ayarla (+/-)
+const int OFFSET_Y = 0;   // bunu ayarla (+/-)
+
 const int DEAD_ZONE_PX      = 20;
 const int LOCK_THRESHOLD_PX = 25;
 
@@ -70,8 +73,8 @@ void loop() {
   int target_x = gelenVeri.substring(0, commaIndex).toInt();
   int target_y = gelenVeri.substring(commaIndex + 1).toInt();
 
-  float cx = FRAME_W / 2.0;
-  float cy = FRAME_H / 2.0;
+  float cx = FRAME_W / 2.0 + OFFSET_X;
+  float cy = FRAME_H / 2.0 + OFFSET_Y;
 
   float error_x = target_x - cx;
   float error_y = target_y - cy;

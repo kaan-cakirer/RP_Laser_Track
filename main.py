@@ -107,7 +107,11 @@ while True:
         loss_counter       = 0
 
         if detection_counter >= DETECTION_CONFIRM:
-            locked   = (abs(center_x - frame_w/2) < 25 and abs(center_y - frame_h/2) < 25)
+            OFFSET_X = 50  # arduino ile aynı değer
+            OFFSET_Y = 0
+
+            locked = (abs(center_x - (frame_w/2 + OFFSET_X)) < 25 and 
+                    abs(center_y - (frame_h/2 + OFFSET_Y)) < 25)
             is_enemy = (class_id == 0)
             pan, tilt = center_x, center_y  # HUD için
 
