@@ -108,7 +108,7 @@ while True:
 
         if detection_counter >= DETECTION_CONFIRM:
             OFFSET_X = 50  # arduino ile aynı değer
-            OFFSET_Y = 0
+            OFFSET_Y = -40
 
             locked = (abs(center_x - (frame_w/2 + OFFSET_X)) < 25 and 
                     abs(center_y - (frame_h/2 + OFFSET_Y)) < 25)

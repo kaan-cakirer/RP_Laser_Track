@@ -14,7 +14,7 @@ Raspberry Pi CM5 üzerinde çalışan, YOLOv8 tabanlı gerçek zamanlı nesne ta
 | Kamera | Raspberry Pi Camera Module 1.3 (CSI) |
 | Mikrodenetleyici | Arduino Uno |
 | Servo (Pan) | Pin 8 – 45°–135° arası |
-| Servo (Tilt) | Pin 9 – 60°–120° arası |
+| Servo (Tilt) | Pin 9 – 60°–180° arası |
 | Lazer | Pin 10 (dijital çıkış) |
 | Seri bağlantı | `/dev/ttyUSB0` – 115200 baud |
 
@@ -38,13 +38,12 @@ LaseTrackCM5/
 │   ├── camera.py            # picamera2 ile kare okuma
 │   ├── detection.py         # YOLOv8 NCNN inference, sınıf kararı
 │   └── output.py            # Arduino'ya seri veri gönderme
-├── arduino_kismi.ino        # P-kontrol + servo + lazer (Arduino tarafı)
+├── arduino_kismi/
+│   └── arduino_kismi.ino    # P-kontrol + servo + lazer (Arduino tarafı)
 └── YOLOv8_Egitim/
     └── nncn/
         └── best_ncnn_model/ # .param + .bin model dosyaları
 ```
-
-> `decide.py` şu an kullanılmamaktadır.
 
 ---
 
@@ -107,6 +106,19 @@ output.py            Arduino
 | `Kp_x`, `Kp_y` | `0.04` | Orantısal kazanç (deneysel) |
 | `DEAD_ZONE_PX` | `20 px` | Bu aralıkta hata sıfırlanır |
 | `LOCK_THRESHOLD_PX` | `25 px` | Kilitlenme mesafesi |
+| `OFFSET_X` | `50 px` | Nişan noktasının görüntü merkezinden yatay kayması (+ sağa) |
+| `OFFSET_Y` | `-40 px` | Nişan noktasının görüntü merkezinden dikey kayması (+ aşağı) |
+
+### Lazer – Kamera Hizalama (OFFSET)
+
+Lazer kameranın optik ekseninde değil, onun yanında/üstünde durduğu için hedef görüntü merkezindeyken lazer hedefin biraz dışına düşer. Sistem hedefi tam merkeze değil `(320 + OFFSET_X, 240 + OFFSET_Y)` noktasına getirir.
+
+- Lazer hedefin **üstüne** vuruyorsa → `OFFSET_Y`'yi **negatif** yönde artır (örn. `-20`, `-40`)
+- Lazer hedefin **altına** vuruyorsa → `OFFSET_Y`'yi **pozitif** yap
+- Lazer hedefin **sağına** vuruyorsa → `OFFSET_X`'i **azalt**, soluna vuruyorsa **artır**
+
+> ⚠️ `OFFSET_X` / `OFFSET_Y` hem `arduino_kismi.ino` hem `main.py` içinde **aynı değerde** olmalıdır (biri servo hedefini, diğeri kilitlenme/lazer kararını belirler).
+> Paralaks nedeniyle sabit offset yalnızca kalibre edildiği mesafede tam doğrudur; sistemi kullanacağın tipik mesafede ayarla.
 
 Kontrol hesabı Arduino tarafında yapılır. Pi sadece ham piksel koordinatını (`target_x,target_y`) seri port üzerinden gönderir.
 
@@ -145,4 +157,3 @@ Kontrol hesabı Arduino tarafında yapılır. Pi sadece ham piksel koordinatın�
 - [ ] Dost sınıfı (Class 1) henüz kesinleşmemiş — Kutu Kola adayı
 - [ ] Model yolu `detection.py` içinde hardcoded, yapılandırılabilir hale getirilebilir
 - [ ] IP adresi `main.py` içinde sabit (`192.168.1.34`), otomatik algılanabilir
-- [ ] `decide.py` modülü henüz entegre edilmemiş

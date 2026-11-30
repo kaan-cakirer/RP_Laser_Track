@@ -9,7 +9,7 @@ const float Kp_x = 0.04;
 const float Kp_y = 0.04;
 
 const int OFFSET_X = 50;   // bunu ayarla (+/-)
-const int OFFSET_Y = 0;   // bunu ayarla (+/-)
+const int OFFSET_Y = -40;  // bunu ayarla (+/-)
 
 const int DEAD_ZONE_PX      = 20;
 const int LOCK_THRESHOLD_PX = 25;
